@@ -1,0 +1,216 @@
+{
+  "about": "BB84 simulation, no hardware. Keys from a simulated channel.",
+  "abort_limit": 0.11,
+  "seeds": 5,
+  "n_bits": 4000,
+  "clean_example": {
+    "seed": 0,
+    "n_bits_sent": 4000,
+    "eve_prob": 0.0,
+    "noise_prob": 0.0,
+    "sifted_bits": 1939,
+    "sift_share": 0.48475,
+    "sample_bits": 484,
+    "qber": 0.0,
+    "accepted": true,
+    "abort_limit": 0.11,
+    "raw_key_bits": 1455,
+    "leaked_bits": 181,
+    "errors_fixed": true,
+    "key_bits": 1242,
+    "key_bytes": 155,
+    "keys_match": true,
+    "key_hex": "1638628a395ac5551d3a18faade329f1",
+    "key_full_hex": "1638628a395ac5551d3a18faade329f14859c751cad3728bb74f383b6aedef855766ef76ff4b20a4f73700d871cce42a03cebf49fb1c22ef5aac0cdf0035f5ce89a278a17810c4171ac059e5278225ef55b2bd4589c8f57962f37260c48ab9368079e3ddf66e3e381f0fc0139d7f67c026aeae7769721afa3e3a5ec75de8d5cd64c2d702f8c0a7b95032b1a3c3ed132bb97a8e8e4d4b6de9bcc489"
+  },
+  "attacked_example": {
+    "seed": 0,
+    "n_bits_sent": 4000,
+    "eve_prob": 1.0,
+    "noise_prob": 0.0,
+    "sifted_bits": 1939,
+    "sift_share": 0.48475,
+    "sample_bits": 484,
+    "qber": 0.24173553719008264,
+    "accepted": false,
+    "abort_limit": 0.11,
+    "raw_key_bits": 1455,
+    "leaked_bits": 0,
+    "errors_fixed": false,
+    "key_bits": 0,
+    "key_bytes": 0,
+    "keys_match": false,
+    "key_hex": "",
+    "key_full_hex": ""
+  },
+  "alert_demo": {
+    "ok": true,
+    "message": "ALERT malicious user U042 on 2026-12-14 host WS-1187",
+    "cipher_hex": "577427d86d7aa83471537b93c2965ad13d2aa223ea8642bf856f57554adfdfb7614bde44d27a14849f5873ac519bb70732ff877e",
+    "recovered": "ALERT malicious user U042 on 2026-12-14 host WS-1187",
+    "key_bytes_used": 52,
+    "key_bytes_left": 103
+  },
+  "summary": [
+    {
+      "series": "eve",
+      "eve_prob": 0.0,
+      "noise_prob": 0.0,
+      "qber_mean": 0.0,
+      "qber_std": 0.0,
+      "accepted_share": 1.0,
+      "key_bits_mean": 1277.8,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.1,
+      "noise_prob": 0.0,
+      "qber_mean": 0.029274876806897127,
+      "qber_std": 0.010777338460163686,
+      "accepted_share": 1.0,
+      "key_bits_mean": 717.8,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.2,
+      "noise_prob": 0.0,
+      "qber_mean": 0.05192141295198781,
+      "qber_std": 0.009337142690728944,
+      "accepted_share": 1.0,
+      "key_bits_mean": 496.2,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.3,
+      "noise_prob": 0.0,
+      "qber_mean": 0.06935605732202414,
+      "qber_std": 0.01330279029782806,
+      "accepted_share": 1.0,
+      "key_bits_mean": 346.6,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.4,
+      "noise_prob": 0.0,
+      "qber_mean": 0.0931128419102895,
+      "qber_std": 0.009265332104140852,
+      "accepted_share": 1.0,
+      "key_bits_mean": 198.4,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.5,
+      "noise_prob": 0.0,
+      "qber_mean": 0.13609824519547833,
+      "qber_std": 0.013619580725796379,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.6,
+      "noise_prob": 0.0,
+      "qber_mean": 0.14398321079986667,
+      "qber_std": 0.012409684504751467,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.7,
+      "noise_prob": 0.0,
+      "qber_mean": 0.16772239072859318,
+      "qber_std": 0.0090929212029012,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.8,
+      "noise_prob": 0.0,
+      "qber_mean": 0.19424388688813848,
+      "qber_std": 0.02545480355277808,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 0.9,
+      "noise_prob": 0.0,
+      "qber_mean": 0.22658136810205143,
+      "qber_std": 0.018409448778283988,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "eve",
+      "eve_prob": 1.0,
+      "noise_prob": 0.0,
+      "qber_mean": 0.250777748794767,
+      "qber_std": 0.007428752146245925,
+      "accepted_share": 0.0,
+      "key_bits_mean": 0.0,
+      "runs": 5
+    },
+    {
+      "series": "noise",
+      "eve_prob": 0.0,
+      "noise_prob": 0.0,
+      "qber_mean": 0.0,
+      "qber_std": 0.0,
+      "accepted_share": 1.0,
+      "key_bits_mean": 1277.8,
+      "runs": 5
+    },
+    {
+      "series": "noise",
+      "eve_prob": 0.0,
+      "noise_prob": 0.01,
+      "qber_mean": 0.008456965225388382,
+      "qber_std": 0.003567104802323401,
+      "accepted_share": 1.0,
+      "key_bits_mean": 937.6,
+      "runs": 5
+    },
+    {
+      "series": "noise",
+      "eve_prob": 0.0,
+      "noise_prob": 0.03,
+      "qber_mean": 0.02564419987820818,
+      "qber_std": 0.005845527387333171,
+      "accepted_share": 1.0,
+      "key_bits_mean": 717.0,
+      "runs": 5
+    },
+    {
+      "series": "noise",
+      "eve_prob": 0.0,
+      "noise_prob": 0.05,
+      "qber_mean": 0.0461900332135579,
+      "qber_std": 0.00495351409576025,
+      "accepted_share": 1.0,
+      "key_bits_mean": 519.6,
+      "runs": 5
+    },
+    {
+      "series": "noise",
+      "eve_prob": 0.0,
+      "noise_prob": 0.08,
+      "qber_mean": 0.07782440564641435,
+      "qber_std": 0.009477804903685563,
+      "accepted_share": 1.0,
+      "key_bits_mean": 276.6,
+      "runs": 5
+    }
+  ]
+}

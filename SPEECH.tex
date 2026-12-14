@@ -1,0 +1,559 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{needspace}
+\usepackage{graphicx}
+
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{accent}{HTML}{14506E}
+\definecolor{rulegray}{HTML}{B9C4CC}
+\definecolor{boxbg}{HTML}{F2F5F7}
+\definecolor{warnbg}{HTML}{FDF3E7}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  pdftitle={Quantum and Classical Models for Malicious User Prediction: Speech and Simple Guide},
+  pdfauthor={Project notes}
+}
+
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\footnotesize\color{ink}Malicious user prediction: speech and guide}
+\fancyhead[R]{\footnotesize\color{ink}\thepage}
+
+\setlist[itemize]{topsep=0.35em,itemsep=0.15em,parsep=0pt,leftmargin=1.3em}
+\setlist[enumerate]{topsep=0.35em,itemsep=0.15em,parsep=0pt,leftmargin=1.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\renewcommand{\arraystretch}{1.2}
+
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\notebox}[1]{%
+  \begin{center}
+  \setlength{\fboxsep}{9pt}%
+  \colorbox{boxbg}{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}%
+  \end{center}}
+\newcommand{\warnbox}[1]{%
+  \begin{center}
+  \setlength{\fboxsep}{9pt}%
+  \colorbox{warnbg}{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}%
+  \end{center}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ cover
+\begin{center}
+  {\small\color{accent}\textsc{Speaking notes and study guide}}\\[0.7em]
+  {\LARGE\bfseries Who Is Malicious?\\[0.25em] Quantum and Classical Models Compared}\\[0.9em]
+  {\color{rulegray}\rule{\linewidth}{0.6pt}}\\[0.5em]
+  {\large Part I: the full speech \quad$\cdot$\quad Part II: the study in easy words\\[0.3em] Part III: quantum cryptography}\\[1.2em]
+  {\small 14 December 2026}
+\end{center}
+
+\notebox{\textbf{How to use this document.} Part I is a speech you can read out loud. It takes about eight minutes. The bold lines are the main points; the small lines under them are extra detail you can add or drop. Part II explains every part of the work in easy words, in the same order as the speech. Keep Part II open when the professor asks a follow-up question.}
+
+\notebox{\textbf{One honest sentence to keep ready.} The real CERT download needed a click-through agreement, so these numbers come from a synthetic stand-in with the same shape. The code can read the real files. Say this before anyone asks.}
+
+% ============================================================== PART I
+\section*{Part I: The full speech}
+
+\subsection*{1. Open (about 40 seconds)}
+
+Good morning. My project asks one simple question about the CERT data from Carnegie Mellon University: for each person and each day, is that day malicious or not? I compared 12 models on this question. Ten of them are classical machine learning models. Two of them are quantum models, and one of those is a quantum classifier that I built and trained. I will show you the pipeline, then the results, then what I do not claim.
+
+\subsection*{2. The data and the label (about 1 minute)}
+
+The data is a log of what people did on a computer network. One row is one person on one day. Each row has 23 numbers, such as how many logons, how many files copied to a USB stick, how many emails sent, and how many times the person was on the network after hours.
+
+I turned this into a yes-or-no label. If the day links to a known bad event, the label is one. If not, the label is zero. In my stand-in data, 4.4 percent of the rows are malicious. About one in twenty-three. That small number is the whole difficulty of this task.
+
+\subsection*{3. Why accuracy lies (about 40 seconds)}
+
+Let me show you the trap first. If a model says ``not malicious'' every single time, it gets about 97 percent accuracy. It catches nothing. It is useless. So I do not report accuracy as the main score. My main score is F1, which balances two things: when the model says ``malicious'', how often is it right, and of all the truly malicious days, how many did it find. A model that misses bad days is a bad security tool, even if its accuracy looks perfect.
+
+\subsection*{4. The three parts (about 50 seconds)}
+
+I split the data into three parts: 70 percent for training, 15 percent for validation, and 15 percent for testing. The model learns on the training part. I choose settings on the validation part. The test part is opened once, at the end, to report the score. This keeps the final number honest.
+
+The split is by user, not by row. All the days of one person stay in the same part. If the same person appeared in training and in test, the model could simply memorise that person and the score would be fake. I repeated every experiment with five different random seeds and reported the mean and the spread.
+
+\subsection*{5. The quantum model (about 2 minutes)}
+
+Now the quantum part. I took 10 of the 23 features and scaled each one to a number between 0 and 1. Each of those 10 numbers becomes the rotation angle of one qubit. Think of 10 dials, and the data row sets where each dial points.
+
+Then I run two blocks of gates. In each block: set the dial with an RY gate, apply a small trainable turn on each qubit, and then link the qubits in a ring. The ring uses the CZ gate, as you asked. There is no CNOT gate anywhere in that model. The code checks this and stops with an error if a CNOT appears. The circuit uses 20 CZ gates, and its depth is 27.
+
+One thing I must explain, because it looks like a mistake. A bare CZ gate changes only the sign of the state. It never moves the dial. So at the end, the readout would not see it. My answer is that I upload the data twice, once per block, so the CZ gates from the first block do change the second upload, and so the CZ gates do change the final answer. This is called data re-uploading, and it is a standard design. If I had wrapped each CZ in Hadamard gates, it would have been mathematically the same as a CNOT, and then your change would have proved nothing. So I kept the bare CZ.
+
+At the end I read 10 numbers from the circuit, one per qubit, and a small classical layer turns those 10 numbers into one probability. To train the circuit I used COBYLA, a gradient-free optimiser, for about 70 rounds. That is a handicap: the circuit trains on a capped sample of 500 rows, while the classical models see all the rows. I will come back to this.
+
+\subsection*{6. The second quantum model (about 30 seconds)}
+
+The second quantum model is a quantum kernel. Here the circuit is fixed and random; it is not trained. It only answers one question: how similar are these two rows? A classical support vector machine then draws the line using those similarity scores. So the quantum part measures, and the classical part decides.
+
+\subsection*{7. The classical models and the three strategies (about 40 seconds)}
+
+For comparison I ran nine classical models: logistic regression, two support vector machines, random forest, XGBoost, a decision tree, k-nearest neighbours, a one-dimensional CNN, and a small neural network. I also ran each model with three ways to handle the rare class: do nothing, make synthetic bad days, or give the bad days more weight. That gives 34 runs in total, over five seeds.
+
+\subsection*{8. The results (about 1 minute 30 seconds)}
+
+Here is the ranking, by F1. The best row is logistic regression at 0.936. A linear support vector machine is next at 0.936, then random forest at 0.925, then the RBF support vector machine at 0.917, k-nearest neighbours at 0.913, the CNN at 0.912, XGBoost at 0.909, and the small neural network at 0.909.
+
+My quantum classifier with CZ reaches 0.901, plus or minus 0.024. So it is sixth or seventh place. It does not beat the best classical model. But it is within four points of it, and it does that with 51 parameters instead of the twenty-one thousand that random forest uses.
+
+The CX version, which is the strict CNOT version, falls to 0.518. Same data, same 51 parameters, same training budget. Only the link gate changed. With class weights it becomes a model that shouts ``malicious'' almost every time: it catches 92 percent of the bad days, but only 19 percent of its alarms are real. So the difference between CZ and CX is a training effect, not a data effect.
+
+Three more findings. First, the seed spread matters. The quantum model moves by about 0.02 to 0.03 across seeds, so a single run could look better or worse by luck. Second, the result is stable: with a row-wise split instead of a user-wise split, random forest goes from 0.829 to 0.912 and XGBoost from 0.902 to 0.965, and the quantum model only moves from 0.897 to 0.905. Third, with 8 features the quantum model gets 0.764, with 10 it gets 0.897, and with 12 it gets 0.919. So 10 was a fair choice, not a lucky one.
+
+\subsection*{9. The readout check (about 30 seconds)}
+
+I also checked what happens when the readout is not perfect. With an exact simulation the score is 0.835. With 1024 shots per sample it is 0.822. With a coarse noise model it is 0.872. The noise did not destroy the model. That is a good sign for a real device, but this noise model is coarse and it is only one seed, so I state it as a check, not as a result.
+
+\subsection*{10. What I do not claim, and close (about 45 seconds)}
+
+I do not claim a quantum advantage. My quantum model got less training data and a weaker optimiser than the classical models, so the comparison tests the pipeline, not the machine. I also could not run on real quantum hardware, and the real CERT download was blocked behind an agreement, so the numbers come from a synthetic stand-in with the same shape. My code can read the real files.
+
+What I do claim is this: the pipeline works end to end, the CZ model is close to the best classical models with far fewer parameters, the gate choice visibly changes the outcome, and the result is stable under a different split and a different feature count. The next step is to give the quantum model the full training set and a better optimiser, and then to run it on a real device. Thank you.
+
+% ============================================================== PART II
+\subsection*{11. The new part: quantum cryptography (about 1 minute 30 seconds)}
+
+You asked me to add quantum cryptography, so I did. The classifier tells us that a user is malicious. That message must travel to the security team without anyone reading it. For that we need a secret key that only the two ends know.
+
+Quantum key distribution makes that key with physics, not with a maths puzzle. Alice sends one photon per bit, and she chooses at random between two ways to encode it: straight or diagonal. Bob measures at random with one of the two ways. Later they compare, on a public line, only which way they used, never the bit. Where the ways match, they keep the bit. That is the key.
+
+Now the useful part. If Eve listens, she must measure the photon, and her measurement changes it. Then, when Bob measures, he gets the wrong bit one time in four. Alice and Bob measure their error rate. If it is above 11 percent, they throw the key away. So the security is not a promise; it is a measurement.
+
+I simulated this. With no Eve the error rate is 0.00 percent and the key is accepted. With Eve on every photon the error rate is 25.08 percent and the key is rejected. The curve matches the theory line exactly. I also encrypted a real alert message with the key as a one-time pad, and the message came back exactly.
+
+I must be clear about the limits. This is a simulation on one computer. There is no fibre, no photon source and no distance. The public line is assumed to be authenticated. And it is not post-quantum cryptography, which is a different idea: new classical maths that a quantum computer cannot break.
+
+\newpage
+\section*{Part II: Everything explained in easy words}
+
+\section{The one-sentence idea}
+
+We take a log of computer activity, and we ask a model to point at the bad days. We try many models, including a small quantum circuit, and we compare them on the same data with the same rules.
+
+\section{The data}
+
+\subsection{Where it comes from}
+
+The CERT dataset is made by Carnegie Mellon University. It is a record of what people did on a company network, day by day, and it marks the days that belong to a known attack.
+
+\warnbox{\textbf{What we actually used.} The real CERT download sits behind a click-through agreement, and I could not accept it. So the numbers in this study come from a \term{synthetic stand-in}: 200 users, 30 days each, 6000 rows, 263 malicious days, 4.4 percent. It has the same columns and the same shape as the real data. Every output file records its source, so nothing pretends to be real CERT. The loader has a parser for the real CSV files, but I could not test it on the real files.}
+
+\subsection{One row}
+
+One row is one person on one day. It has 23 raw numbers. Examples:
+
+\begin{itemize}
+  \item how many times the person logged on,
+  \item how many files were copied to a removable drive,
+  \item how many emails were sent,
+  \item how much activity happened outside working hours.
+\end{itemize}
+
+\subsection{The label}
+
+I made one yes-or-no question: is this day malicious? One means the day links to a known bad event. Zero means no. Nothing else is predicted. This is a \term{binary classification} task: two answers only.
+
+\section{Why accuracy is a trap}
+
+Only 4.4 percent of rows are bad. So a lazy model that always answers ``not malicious'' is right 95.6 percent of the time and finds zero attacks. On my test splits the always-benign score was between 93.7 and 97.4 percent. That is why the headline score is not accuracy.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Score} & \textbf{Plain meaning} \\
+\midrule
+Accuracy & share of all rows answered correctly. Misleading here. \\
+Precision & when it says ``malicious'', how often it is right. \\
+Recall & of all truly malicious days, how many it found. \\
+F1 & the balance of precision and recall. \textbf{Main score.} \\
+PR-AUC & the same quality, measured at every possible cut-off. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Recall is the security number: a missed attack is a real break-in. Precision is the staff number: too many false alarms and the analysts stop looking.
+
+\section{The 70 / 15 / 15 split}
+
+\subsection{Three parts, three jobs}
+
+\begin{itemize}
+  \item \term{Training part, 70 percent.} The model learns here.
+  \item \term{Validation part, 15 percent.} We choose settings here, such as the cut-off and the model settings.
+  \item \term{Test part, 15 percent.} Opened once, at the end, for the reported score.
+\end{itemize}
+
+If we tuned on the test part, the score would be optimistic. This way the final number is a fair estimate.
+
+\subsection{Why the split is by user}
+
+All the days of one person go into the same part. Otherwise the model could memorise the person, not the behaviour, and the score would be fake. The split keeps the bad-day share roughly equal in each part, so the test part always has some attacks in it.
+
+\subsection{Five seeds}
+
+The split is random, so I repeated the whole study with five different random seeds. Every score is the mean over five seeds, with the spread written after a plus-minus sign. A large spread means the score is luck; a small spread means it is real. The quantum model has a spread of about 0.02 to 0.03, so treat differences smaller than that as noise.
+
+\section{The features and the numbers}
+
+\subsection{From 23 to 10}
+
+I started with 23 raw features and kept 10. Fewer features mean a smaller circuit, and 10 qubits is a size a simulator handles easily. I did check the choice: with 8 features the quantum model got 0.764, with 10 it got 0.897, and with 12 it got 0.919. So 10 is reasonable, and more features help.
+
+\subsection{From numbers to angles}
+
+Features have very different ranges: one is a count of 300, another is a small ratio. So I put every feature on the same scale, from 0 to 1, and then multiply by pi/2. The result is an angle between 0 and 90 degrees, and that angle turns one qubit. One row therefore needs exactly 10 angles for 10 qubits.
+
+\section{The quantum circuit, gate by gate}
+
+\subsection{The dials}
+
+A qubit is not just a coin with two sides. Before you look at it, it can sit at any angle between ``zero'' and ``one''. The RY gate sets that angle. So the 10 RY gates, one per qubit, are 10 dials, and the data row sets where each dial points.
+
+\subsection{The two blocks}
+
+The circuit repeats the same pattern twice:
+
+\begin{enumerate}
+  \item RY with the data angle, on every qubit. This loads the row.
+  \item RZ and RY with trainable angles, on every qubit. These are the knobs the model learns.
+  \item A ring of CZ gates: qubit 0 links to 1, 1 to 2, and so on, and the last links back to 0.
+\end{enumerate}
+
+After two blocks the circuit holds 20 CZ gates, 40 RY gates and 20 RZ gates, and its depth is 27.
+
+\subsection{Why the link gate matters}
+
+Without links, each qubit works alone, and the model could never see a combination such as ``many logons \emph{and} a large upload''. The CZ ring lets the qubits share information. The model can then catch a pattern that no single column shows.
+
+\subsection{Why the CZ is bare, and why the data goes in twice}
+
+This is the part the professor asked about, so it is worth saying clearly.
+
+A bare CZ gate flips the sign of the part of the state where both linked qubits are one. It never changes a dial angle. So if the CZ ring came last, the final readout would not see it, and the change from CNOT to CZ would prove nothing.
+
+The fix is \term{data re-uploading}: the row is loaded again in the second block. The sign flip from the first block then changes how the second upload behaves, and so it reaches the final answer. The circuit is therefore genuinely different from a CNOT circuit, and the comparison is real.
+
+A second point: if I had put a Hadamard gate before and after each CZ, that pair would be exactly the same as a CNOT. The numbers would be identical, and the change would be cosmetic. So the CZ stays bare.
+
+\subsection{The readout}
+
+In the end I read 10 numbers, one per qubit: each one says how much that qubit leans towards ``one''. A small classical layer takes a weighted sum of those 10 numbers and turns it into a probability between 0 and 1. Cut that probability at a threshold and you get the yes-or-no answer.
+
+\subsection{The check}
+
+The code builds the same circuit in Qiskit and counts the gates. If a CNOT appears, it stops with an error. With CZ, the count is 20 CZ gates and no CNOT. I also ran the CNOT version by mistake on purpose, as a test, and the check fired. So the rule you gave me is enforced by the code, not by my memory.
+
+\section{How the circuit is trained}
+
+The trainable numbers are the gate angles plus the 10 weights and the bias: 51 numbers in total. Training means changing these 51 numbers until the error is small.
+
+I used COBYLA. It is a gradient-free optimiser: it tries the numbers, looks at the error, and moves. Two handicaps come with it:
+
+\begin{itemize}
+  \item \textbf{Small sample.} The circuit trains on a capped stratified sample of 500 rows, because every optimiser step re-runs the whole simulation. The classical models see every training row.
+  \item \textbf{Few rounds.} About 70 rounds, not thousands.
+\end{itemize}
+
+The classical models also got a 3-fold grid search over their own settings, scored on PR-AUC. So the classical side got more search budget. This is a real limit of the comparison, and I say so openly. It makes the quantum result look worse than a perfect setup would, not better.
+
+\section{The two quantum models}
+
+\subsection{VQC: the trained circuit}
+
+A \term{variational quantum classifier} is a circuit with knobs. It loads a row, runs the gates, reads the 10 Z numbers, and an optimiser turns the knobs to reduce the error. ``Variational'' simply means tunable. This is the model that took about 13 seconds to fit and reached 0.901.
+
+\subsection{QSVM: the fixed circuit}
+
+A \term{quantum support vector machine} does not train the circuit. The circuit is fixed and random, and it only makes a fingerprint of each row. Then, for every pair of rows, the code measures how much the two fingerprints overlap. That overlap is the \term{kernel}, a similarity score. A plain classical SVM uses that table of similarities to draw the line.
+
+So the quantum part answers ``how similar are these two days?'', and the classical part decides. It fits in about 1 second, but the score is only 0.807 with a spread of 0.182. The frozen random circuit gives a similarity that does not separate the rare bad days well, and the spread shows that one seed got lucky.
+
+\section{The classical models and the three strategies}
+
+\subsection{The twelve models}
+
+Ten classical models ran for comparison: logistic regression, a linear SVM, an RBF SVM, a random forest, XGBoost, a decision tree, k-nearest neighbours, a small neural network, a one-dimensional CNN, plus the same SVM with different settings. They range from very simple (a straight line) to flexible (thousands of small trees).
+
+\subsection{Three ways to handle the rare class}
+
+\begin{itemize}
+  \item \term{none}: leave the data alone.
+  \item \term{smote}: make synthetic bad days so the class is less rare.
+  \item \term{class weight}: keep the data, but make each bad day count more in the error.
+\end{itemize}
+
+The test part is never resampled. Synthetic bad days exist only in training, otherwise the score would be measured on fake data.
+
+\subsection{Why we tried all three}
+
+Because the best choice is not obvious. For random forest, doing nothing gives 0.925, but class weights drop it to 0.689 with a spread of 0.350. For logistic regression the three strategies are close. So the strategy is a setting to test, not a rule to follow.
+
+\section{The results}
+
+\needspace{18\baselineskip}
+\subsection{The ranking}
+
+Best strategy per model, 10 features, user-grouped split, mean over 5 seeds:
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+\textbf{Model} & \textbf{F1} \\
+\midrule
+Logistic regression & 0.936 \\
+SVM, linear & 0.936 \\
+Random forest & 0.925 \\
+SVM, RBF & 0.917 \\
+k-nearest neighbours & 0.913 \\
+1D CNN & 0.912 \\
+XGBoost & 0.909 \\
+Small neural network & 0.909 \\
+\textbf{VQC with CZ (quantum)} & \textbf{0.901} $\pm$ 0.024 \\
+QSVM with CZ (quantum) & 0.807 $\pm$ 0.182 \\
+Decision tree & 0.698 \\
+VQC with CX (quantum ablation) & 0.518 $\pm$ 0.166 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Six findings to discuss}
+
+\begin{enumerate}
+  \item \textbf{The quantum model is close, not first.} 0.901 against 0.936. It sits in the middle of the classical field, which is a strong result for 51 parameters.
+  \item \textbf{The gate choice is visible.} CZ 0.901, CX 0.518, same data, same budget. A CNOT ring combined with this training setup collapses. With class weights, CX catches 92 percent of bad days but only 19 percent of its alarms are real.
+  \item \textbf{The seed spread is the honest error bar.} About 0.03 here. A single run is not a result.
+  \item \textbf{The result is stable.} A row-wise split instead of a user-wise split moves random forest from 0.829 to 0.912 and XGBoost from 0.902 to 0.965, but the quantum model only moves from 0.897 to 0.905. Its ranking does not depend on the split.
+  \item \textbf{The readout is not the weak point.} Exact simulation 0.835, 1024 shots 0.822, coarse noise 0.872. The model survives an imperfect readout, but this noise model is coarse and it is one seed, so it is a check, not a claim.
+  \item \textbf{The kernel model is the weak one.} 0.807 with a spread of 0.182. A fixed random circuit is a poor similarity measure for this rare class.
+\end{enumerate}
+
+\subsection{How to read the 34-row table}
+
+Each row is one model trained one way. Read the columns in this order: Strategy, then F1 with its plus-minus, then Precision and Recall, then Params. Ignore Accuracy. The fit and inference times are \emph{not} comparable, because the quantum models trained on 500 rows and the classical ones on the full set.
+
+\section{What is not proven}
+
+\begin{itemize}
+  \item \textbf{No quantum advantage.} The quantum model had less data and a weaker optimiser. The comparison tests the pipeline, not the hardware.
+  \item \textbf{No real CERT numbers.} The stand-in has the same shape, not the same truth.
+  \item \textbf{No real device.} The noise model is a simple channel, not a calibrated machine, and no cloud account was used.
+  \item \textbf{No claim about the best model in general.} This is one dataset, one feature set, one split design, five seeds.
+\end{itemize}
+
+\section{The next three steps}
+
+\begin{enumerate}
+  \item Give the quantum model the full training set and more optimiser rounds, then rerun the comparison on an equal budget.
+  \item Choose the classification cut on the validation part instead of a fixed value, and report the chosen threshold.
+  \item Run the same circuit on a real device with error mitigation, and repeat the readout study per seed.
+\end{enumerate}
+
+\section{Questions the professor may ask}
+
+\subsection*{``Why not just use random forest? It wins.''}
+
+``It does win, and for a production alarm system I would start there. My question was different: what can a 51-number quantum model do on the same task? The answer is that it comes within four points of a model with twenty-one thousand parameters, and it is far steadier across seeds.''
+
+\subsection*{``Is the CZ really doing anything?''}
+
+``Yes, and the check is in the code. The circuit builds in Qiskit with 20 CZ gates and no CNOT, and the code fails if a CNOT appears. Because a bare CZ only flips a sign, I reload the data in the second block so the flip reaches the readout. Without that, your change would have produced identical numbers.''
+
+\subsection*{``Your quantum model had less data. Is that fair?''}
+
+``No, and I do not present it as fair. It is a budget difference I could not avoid with a simulation and a gradient-free optimiser. It makes the quantum result look worse, not better, so the conclusion is on the safe side.''
+
+\subsection*{``Why is the CX version so bad?''}
+
+``Because of how it is trained, not because of the data. It has the same 51 parameters and the same rows. A CNOT ring with this optimiser lands in a bad spot: with class weights it calls almost everything malicious, so recall is high and precision is 0.19. It is a training collapse, and it is exactly why the gate comparison needed its own ablation row.''
+
+\subsection*{``What does the 0.03 mean?''}
+
+``It is the standard deviation of F1 over five random splits. A difference smaller than that is luck, not a finding. So 0.936 against 0.901 is a real gap, but 0.936 against 0.925 is not.''
+
+\section{The 30-second version}
+
+``I built one clean pipeline for a hard question: is this person's day malicious? The bad days are 4.4 percent, so I score with F1, not accuracy. I split by user into 70, 15, 15, and I repeated everything with five seeds. My CZ quantum circuit reaches 0.901, against 0.936 for the best classical model, and the CX version falls to 0.518. So the pipeline works and the gate choice matters, but I claim no quantum advantage, because the quantum model got less data. The numbers come from a synthetic stand-in, because the real CERT download was blocked.''
+
+\section{Part III: Quantum cryptography}
+
+\section{The problem it solves}
+
+The classifier says ``this user is malicious''. That alert must reach the security team. The network can be watched. So the two ends need a secret key that only they know, and they need it now, not next week from a courier.
+
+Normal encryption does not solve that by itself. AES needs a key that is already shared. RSA can send a key, but RSA rests on a maths problem that a future quantum computer could break.
+
+\term{Quantum key distribution} builds the key from physics instead. Two rules of nature do the work:
+
+\begin{itemize}
+  \item you cannot copy a quantum state that you do not know,
+  \item you cannot measure it without changing it.
+\end{itemize}
+
+So an eavesdropper cannot listen silently. She must touch the photons, she leaves errors, and Alice and Bob see the errors in their own data.
+
+\notebox{\textbf{What it is not.} Quantum key distribution does not encrypt your files. It only makes a shared secret. You still encrypt with that secret, for example with a one-time pad or AES. It also needs an authenticated public line, so the two ends must already know who they are talking to.}
+
+\section{The four states and the two bases}
+
+BB84 was published in 1984 by Bennett and Brassard. Alice sends one qubit per bit, and she picks one of two \term{bases} at random:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Basis & bit 0 & bit 1 \\
+\midrule
+Straight, called Z or $+$ & $|0\rangle$ & $|1\rangle$ \\
+Diagonal, called X or $\times$ & $|+\rangle$ & $|-\rangle$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Bob does not know Alice's basis, so he guesses at random. If he guesses right, he gets her bit. If he guesses wrong, he gets a coin flip. That sounds useless, until you notice that the two ends can tell each other which basis they used without telling each other the bit. Where the bases match, the bit is safe.
+
+\section{The seven steps}
+
+\begin{enumerate}
+  \item Alice picks 4000 random bits and 4000 random bases, and sends one qubit each.
+  \item Eve, if she is there, measures some qubits in a random basis and resends them.
+  \item Bob measures every qubit in his own random basis.
+  \item They compare bases on a public line and keep only the matches. About half survive: roughly 2000 bits.
+  \item They sacrifice a quarter of the sifted bits to measure the error rate. This number is the \term{QBER}.
+  \item They fix the remaining errors with block parities.
+  \item They compress the key with SHA-256 so that anything Eve still knows is squeezed out.
+\end{enumerate}
+
+In my clean run this gives a final key of 1242 bits from 4000 qubits sent. The two ends build exactly the same key, and the code checks that.
+
+\section{Why Eve cannot hide}
+
+Eve's simplest attack is \term{intercept and resend}: measure the qubit, then send a new one. Half of her basis guesses are wrong, and a wrong guess damages the state. The arithmetic gives a simple and famous result: \textbf{Eve adds an error rate of 25 percent times the share of qubits she touches}.
+
+\begin{center}
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Eve's share & QBER & key accepted? & final key bits \\
+\midrule
+0.0 & 0.00\,\% & yes & 1278 \\
+0.1 & 2.93\,\% & yes & 718 \\
+0.2 & 5.19\,\% & yes & 496 \\
+0.3 & 6.94\,\% & yes & 347 \\
+0.4 & 9.31\,\% & yes & 198 \\
+0.5 & 13.61\,\% & no & 0 \\
+1.0 & 25.08\,\% & no & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Mean over 5 seeds, 4000 qubits per run, no channel noise. The measured curve sits on the theory line.
+
+\begin{center}
+\includegraphics[width=0.92\linewidth]{results/bb84_qber.png}
+\end{center}
+
+The abort limit is 11 percent. Below it, the key is usable but short, because the compression step must remove more and more of it. Above it, the key is thrown away and no message is sent. In my sweep the key is rejected from an Eve share of 0.5 upward.
+
+\section{Noise is not Eve}
+
+A noisy line also adds errors, so the two look alike at first. But the amount is different, and the model can tell them apart:
+
+\begin{center}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+channel noise per qubit & QBER & final key bits \\
+\midrule
+0.00 & 0.00\,\% & 1278 \\
+0.01 & 0.85\,\% & 938 \\
+0.03 & 2.56\,\% & 717 \\
+0.05 & 4.62\,\% & 520 \\
+0.08 & 7.78\,\% & 277 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A real system must set its abort limit above its own noise, or it will never make a key. That trade-off is a design choice, and it is the honest weak spot of any QKD deployment.
+
+\section{Error correction and privacy amplification}
+
+Two clean-up steps turn the noisy sifted bits into a secret key.
+
+\begin{itemize}
+  \item \term{Error correction.} Alice publishes the parity of blocks of 8 bits. When Bob's parity differs, they binary-search the block and flip the bad bit. Each published parity leaks information, so the count is subtracted later.
+  \item \term{Privacy amplification.} Both sides hash the key with SHA-256 and keep only the first part. Usable bits $=$ raw bits $-$ leaked bits $-$ raw bits $\times H_2(\mathrm{QBER})$, where $H_2$ is the entropy of a coin with that error rate.
+\end{itemize}
+
+This is why a noisier key is a shorter key. The 4000 qubits become 1242 good bits on a clean line, and only 277 bits with 8 percent noise.
+
+\section{The alert demo}
+
+The classifier's message is encrypted with the BB84 key as a \term{one-time pad}: each message byte is XOR-ed with one key byte. Then the used bytes are thrown away, so the same pad is never used twice.
+
+\begin{center}
+\begin{tabular}{@{}p{0.26\linewidth}p{0.66\linewidth}@{}}
+\toprule
+Message & \code{ALERT malicious user U042 on 2026-12-14 host WS-1187} \\
+Cipher (hex, start) & \code{577427d86d7aa83471537b93c2965ad1} \\
+Recovered & the same message, character for character \\
+Key used & 52 bytes, with 103 bytes left over \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+If Eve holds the cipher text without the key, she has no structure to work on: a one-time pad is the only cipher that is provably unbreakable, and only when the key is truly random, as long as the message, and never reused.
+
+\section{Honest limits of this part}
+
+\begin{itemize}
+  \item \textbf{No hardware.} This is a simulation on one computer. There are no photons, no fibre, no distance limit and no detector dark counts.
+  \item \textbf{No authentication.} A real system must authenticate the public line, or a man in the middle can pretend to be both ends. I assume a pre-shared authenticated channel.
+  \item \textbf{Simple error correction.} Real systems use Cascade or LDPC codes. My block-parity scheme is a teaching version.
+  \item \textbf{No security proof.} I show the expected error rate and the standard abort rule. I do not prove the security of the protocol.
+  \item \textbf{Different from post-quantum cryptography.} That is a set of new classical algorithms (for example lattice schemes) that a quantum computer cannot break. QKD uses physics. Both answer the same worry, in different ways.
+\end{itemize}
+
+\section{Questions on this part}
+
+\subsection*{``Is this real quantum cryptography or a toy?''}
+
+``The protocol is the real BB84, step for step, with the real error rates: 25 percent for a full eavesdropper, and the 11 percent abort rule. What is simulated is the channel and the hardware. So the logic is real and the device is not.''
+
+\subsection*{``Can Eve break it with a better attack?''}
+
+``Not with intercept and resend; that is what the 25 percent shows. Stronger attacks exist, such as photon-number splitting against weak laser pulses, and that is why real systems use decoy states. My simulation does not model those.''
+
+\subsection*{``Why not just use AES?''}
+
+``AES is what I would use for the data, and it needs a key. BB84 is a way to make that key, and to know that nobody has a copy. The two fit together: quantum key distribution makes the key, AES uses it.''
+
+\subsection*{``What is the cost?''}
+
+``In this simulation, nothing: one run over 4000 qubits takes a fraction of a second. On real hardware the cost is a photon source, detectors and a dark fibre, and the key rate falls with distance.''
+
+% ============================================================== END PART III
+
+\end{document}

@@ -6,12 +6,8 @@ inside ``GridSearchCV``, so no scaler ever sees a test row.
 Handling of the rare class
 --------------------------
 * ``none``          -- plain fit.
-* ``class_weight``  -- ``class_weight="balanced"`` for SVM, logistic
-                       regression, decision tree and random forest;
-                       ``scale_pos_weight`` for XGBoost; a positive weight in
-                       the loss for the 1D-CNN. KNN and the scikit-learn MLP
-                       have no class weighting, so for them this strategy is
-                       identical to ``none`` (see ``ModelSpec.weighted``).
+* ``class_weight``  -- ``class_weight="balanced"`` where the model supports it,
+                       otherwise sample weights.
 * ``smote``         -- SMOTE applied to the training fold only, inside the
                        cross-validation pipeline, so a validation fold is
                        never synthesised.
@@ -23,17 +19,17 @@ from __future__ import annotations
 
 import time
 import warnings
-from dataclasses import dataclass
-from typing import Callable, Dict, List, Tuple
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.neural_network import MLPClassifier
-from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
@@ -91,18 +87,14 @@ if HAVE_TORCH:
         def forward(self, x):  # noqa: D401 - torch signature
             return self.net(x.unsqueeze(1)).squeeze(-1)
 
-    class TorchCNN(ClassifierMixin, BaseEstimator):
-        """sklearn-compatible wrapper so GridSearchCV can tune the CNN.
+    class TorchCNN(BaseEstimator, ClassifierMixin):
+        """sklearn-compatible wrapper so GridSearchCV can tune the CNN."""
 
-        ``balance=True`` weights the rare class in the loss. It is switched on
-        only for the ``class_weight`` strategy, so SMOTE is never combined
-        with a second form of balancing.
-        """
+        _estimator_type = "classifier"
 
         def __init__(
             self, n_features: int = 10, epochs: int = 30, lr: float = 0.01,
             channels: int = 16, seed: int = 0, batch_size: int = 128,
-            balance: bool = False,
         ) -> None:
             self.n_features = n_features
             self.epochs = epochs
@@ -110,7 +102,6 @@ if HAVE_TORCH:
             self.channels = channels
             self.seed = seed
             self.batch_size = batch_size
-            self.balance = balance
 
         def fit(self, X: np.ndarray, y: np.ndarray) -> "TorchCNN":
             torch.set_num_threads(1)  # small tensors: extra threads only add cost
@@ -119,21 +110,15 @@ if HAVE_TORCH:
             self.scaler_ = StandardScaler().fit(X)
             Xs = torch.tensor(self.scaler_.transform(X), dtype=torch.float32)
             ys = torch.tensor(np.asarray(y, dtype=np.float32))
-
-            if self.balance:
-                positive = float(np.clip(ys.mean(), 1e-6, 1 - 1e-6))
-                criterion = nn.BCEWithLogitsLoss(
-                    pos_weight=torch.tensor((1.0 - positive) / positive)
-                )
-            else:
-                criterion = nn.BCEWithLogitsLoss()
-
+            positive = float(np.clip(ys.mean(), 1e-6, 1 - 1e-6))
+            criterion = nn.BCEWithLogitsLoss(
+                pos_weight=torch.tensor((1.0 - positive) / positive)
+            )
             optimiser = torch.optim.Adam(self.model_.parameters(), lr=self.lr)
             self.classes_ = np.array([0, 1])
             dataset = torch.utils.data.TensorDataset(Xs, ys)
-            generator = torch.Generator().manual_seed(self.seed)
             loader = torch.utils.data.DataLoader(
-                dataset, batch_size=self.batch_size, shuffle=True, generator=generator
+                dataset, batch_size=self.batch_size, shuffle=True
             )
             self.model_.train()
             for _ in range(self.epochs):
@@ -162,18 +147,13 @@ if HAVE_TORCH:
 # --------------------------------------------------------------------------
 @dataclass
 class ModelSpec:
-    """One baseline: name, factory, small tuning grid, notes for the table.
-
-    ``weighted`` is False for models that cannot use class weighting; for
-    them the ``class_weight`` strategy is the same as ``none``.
-    """
+    """One baseline: name, factory, small tuning grid, notes for the table."""
 
     name: str
     factory: Callable[[str], object]
     grid: Dict[str, List[object]]
     strategy: str
     note: str = ""
-    weighted: bool = True
 
 
 def _svc(kernel: str) -> Callable[[str], object]:
@@ -182,7 +162,7 @@ def _svc(kernel: str) -> Callable[[str], object]:
     def build(imbalance: str):
         weight = "balanced" if imbalance == "class_weight" else None
         return make_pipeline(
-            StandardScaler(), SVC(kernel=kernel, class_weight=weight, probability=True, random_state=0)
+            StandardScaler(), SVC(kernel=kernel, class_weight=weight, probability=True)
         )
 
     return build
@@ -239,12 +219,11 @@ def model_zoo(n_features: int) -> List[ModelSpec]:
     )
     specs.append(
         ModelSpec(
-            "KNN",
+            "KNN (k=5)",
             lambda imbalance: make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5)),
             {"model__n_neighbors": [3, 5, 9]},
             "instance based",
-            "k tuned over 3, 5, 9; no class weighting; slow at inference",
-            weighted=False,
+            "no training cost, slow at inference",
         )
     )
     specs.append(
@@ -289,17 +268,14 @@ def model_zoo(n_features: int) -> List[ModelSpec]:
             ),
             {"model__hidden_layer_sizes": [(64, 32)], "model__alpha": [1e-4, 1e-3]},
             "feed-forward net",
-            "same family as the paper's QNN comparison [38]; no class weighting",
-            weighted=False,
+            "same family as the paper's QNN comparison [38]",
         )
     )
     if HAVE_TORCH:
         specs.append(
             ModelSpec(
                 "1D-CNN",
-                lambda imbalance: TorchCNN(
-                    n_features=n_features, seed=0, balance=(imbalance == "class_weight")
-                ),
+                lambda imbalance: TorchCNN(n_features=n_features, seed=0),
                 {"epochs": [30]},
                 "convolution over features",
                 "1-D CNN, PyTorch",
@@ -348,19 +324,8 @@ def fit_baseline(
 ) -> Tuple[object, Dict[str, object], float, float]:
     """Tune on the training rows, refit on all of them.
 
-    Returns (model, best_params, seconds_to_fit, 0.0). The last value is a
-    placeholder kept for compatibility; seconds per sample are measured by
-    ``predict_with_timing``.
+    Returns (model, best_params, seconds_to_fit, seconds_per_sample).
     """
-    y_train = np.asarray(y_train)
-    smallest_class = int(np.bincount(y_train.astype(int), minlength=2).min())
-    folds_used = min(cv_folds, smallest_class)
-    if folds_used < 2:
-        raise ValueError(
-            f"Training data has only {smallest_class} row(s) in the rarer class; "
-            "need at least 2 to cross-validate."
-        )
-
     estimator = make_pipeline_for(spec, imbalance)
     grid = _prefix_grid(estimator, spec.grid)
 
@@ -370,7 +335,7 @@ def fit_baseline(
         if isinstance(core, XGBClassifier):
             core.set_params(scale_pos_weight=(len(y_train) - positives) / positives)
 
-    folds = StratifiedKFold(n_splits=folds_used, shuffle=True, random_state=seed)
+    folds = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=seed)
     scoring = "average_precision"  # PR-AUC: the honest choice for a rare class
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

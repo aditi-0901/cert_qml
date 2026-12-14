@@ -28,7 +28,7 @@ import pandas as pd
 from sklearn.decomposition import PCA
 from sklearn.feature_selection import mutual_info_classif
 from sklearn.impute import SimpleImputer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.preprocessing import MinMaxScaler
 
 from data_loader import RAW_FEATURES
@@ -42,7 +42,7 @@ SelectorKind = Literal["mi", "pca"]
 # --------------------------------------------------------------------------
 @dataclass
 class Split:
-    """Row positions for the three parts, plus a short description."""
+    """Row indices for the three parts, plus a short description."""
 
     train: np.ndarray
     val: np.ndarray
@@ -66,34 +66,22 @@ def _three_way(
     A plain group split can put every insider in the training part, which
     leaves the test set with no positives and makes F1 meaningless. The
     stratification keeps insiders in all three parts when there are enough.
-    If stratification is impossible (too few users or insiders), a plain
-    shuffled 70/15/15 split of the users is used instead.
-
-    Returns (val_users, test_users). Every other user is a training user.
     """
-    n = len(users)
-    if n < 3:
-        raise ValueError("Need at least 3 users to make train/val/test splits.")
+    if len(users) < 3 or has_positive.sum() < 3 or has_positive.sum() == len(users):
+        first = GroupShuffleSplit(n_splits=1, train_size=0.70, random_state=seed)
+        _, head_idx = next(first.split(users, groups=users))
+        second = GroupShuffleSplit(n_splits=1, train_size=0.6667, random_state=seed)
+        val_rel, test_rel = next(second.split(users[head_idx], groups=users[head_idx]))
+        return users[head_idx][val_rel], users[head_idx][test_rel]
 
-    has_positive = np.asarray(has_positive, dtype=int)
-    idx = np.arange(n)
-
-    try:
-        # Work on positions, so each user's flag always stays attached to it.
-        _, rest_idx = train_test_split(
-            idx, train_size=0.70, stratify=has_positive, random_state=seed
-        )
-        val_idx, test_idx = train_test_split(
-            rest_idx, test_size=0.5, stratify=has_positive[rest_idx], random_state=seed
-        )
-    except ValueError:
-        # A class is too small to stratify: fall back to a plain shuffle.
-        perm = np.random.RandomState(seed).permutation(n)
-        n_part = max(1, int(round(0.15 * n)))
-        val_idx = perm[:n_part]
-        test_idx = perm[n_part : 2 * n_part]
-
-    return users[val_idx], users[test_idx]
+    train_users, rest = train_test_split(
+        users, train_size=0.70, stratify=has_positive, random_state=seed
+    )
+    rest_flags = has_positive[np.isin(users, rest)]
+    val_users, test_users = train_test_split(
+        rest, test_size=0.5, stratify=rest_flags, random_state=seed
+    )
+    return np.asarray(val_users), np.asarray(test_users)
 
 
 def user_split(frame: pd.DataFrame, seed: int = 0) -> Split:
@@ -153,19 +141,14 @@ class FeaturePipeline:
     selected_: List[str] = field(default_factory=list)
     mi_scores_: Dict[str, float] = field(default_factory=dict)
 
-    def _raw(self, frame: pd.DataFrame, rows: np.ndarray) -> np.ndarray:
-        # iloc = position based, so it is correct for any DataFrame index.
-        return frame[list(self.source_columns)].iloc[rows].to_numpy(dtype=np.float64)
-
     def fit(self, frame: pd.DataFrame, rows: np.ndarray, labels: np.ndarray) -> "FeaturePipeline":
-        raw = self._raw(frame, rows)
+        raw = frame.loc[rows, list(self.source_columns)].to_numpy(dtype=np.float64)
         self.imputer = SimpleImputer(strategy="median").fit(raw)
         filled = self.imputer.transform(raw)
 
         if self.method == "mi":
-            k = min(self.n_features, filled.shape[1])
             scores = mutual_info_classif(filled, labels, random_state=0)
-            order = np.argsort(-scores)[:k]
+            order = np.argsort(-scores)[: self.n_features]
             keep = np.sort(order)  # keep the source order
             self.mi_scores_ = {
                 name: float(score) for name, score in zip(self.source_columns, scores)
@@ -174,11 +157,10 @@ class FeaturePipeline:
             chosen = filled[:, keep]
             self.selected_ = [self.source_columns[i] for i in keep]
         else:
-            k = min(self.n_features, filled.shape[0], filled.shape[1])
-            pca = PCA(n_components=k, random_state=0).fit(filled)
+            pca = PCA(n_components=self.n_features, random_state=0).fit(filled)
             self.selector = pca
             chosen = pca.transform(filled)
-            self.selected_ = [f"pc{i + 1}" for i in range(k)]
+            self.selected_ = [f"pc{i + 1}" for i in range(self.n_features)]
 
         self.scaler = MinMaxScaler().fit(chosen)
         return self
@@ -186,7 +168,8 @@ class FeaturePipeline:
     def transform(self, frame: pd.DataFrame, rows: np.ndarray) -> np.ndarray:
         if self.imputer is None or self.scaler is None or self.selector is None:
             raise RuntimeError("call fit() before transform()")
-        filled = self.imputer.transform(self._raw(frame, rows))
+        raw = frame.loc[rows, list(self.source_columns)].to_numpy(dtype=np.float64)
+        filled = self.imputer.transform(raw)
         if self.method == "mi":
             chosen = filled[:, np.asarray(self.selector, dtype=int)]
         else:

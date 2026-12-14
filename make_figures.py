@@ -82,7 +82,11 @@ def short(name: str) -> str:
 # --------------------------------------------------------------------------
 # 1. The results table as a picture
 # --------------------------------------------------------------------------
-def table_picture(rows: pd.DataFrame) -> None:
+def table_picture(
+    rows: pd.DataFrame,
+    name: str = "table_main.png",
+    title: str = "Malicious user prediction: all models run in this study",
+) -> None:
     headers = ["Model", "Strategy", "Params", "Acc", "Prec", "Rec", "F1 (mean±std)", "PR-AUC", "Fit s", "Inf ms"]
     cells: List[List[str]] = []
     for _, r in rows.iterrows():
@@ -121,8 +125,7 @@ def table_picture(rows: pd.DataFrame) -> None:
             if r["model"] in QUANTUM:
                 table[(row, column)].set_text_props(weight="bold" if column == 0 else "normal")
     axes.set_title(
-        "Malicious user prediction: all models run in this study\n"
-        "10 selected features, user-grouped 70/15/15 split, mean over 5 seeds; one row per model (best imbalance strategy)",
+        f"{title}\n10 selected features, user-grouped 70/15/15 split, mean over 5 seeds",
         fontsize=10, pad=14,
     )
     figure.text(
@@ -131,7 +134,7 @@ def table_picture(rows: pd.DataFrame) -> None:
         ha="center", fontsize=7.5, color="#444444",
     )
     figure.tight_layout(rect=(0, 0.03, 1, 1))
-    figure.savefig(RESULTS / "table_main.png", dpi=220)
+    figure.savefig(RESULTS / name, dpi=220)
     plt.close(figure)
 
 
@@ -237,10 +240,25 @@ def bars_grouped(rows: pd.DataFrame) -> None:
     plt.close(figure)
 
 
+def load_all_rows() -> pd.DataFrame:
+    """Every run at 10 features, quantum first, then classical by F1."""
+    frame = pd.read_csv(RESULTS / "main_results.csv")
+    frame = frame[(frame["n_features"] == 10) & (~frame["model"].isna())]
+    head = frame[frame["model"].isin(ORDER)].copy()
+    head["rank"] = head["model"].map({name: i for i, name in enumerate(ORDER)})
+    head = head.sort_values(["rank", "f1_mean"], ascending=[True, False])
+    tail = frame[~frame["model"].isin(ORDER)].sort_values("f1_mean", ascending=False)
+    return pd.concat([head, tail], ignore_index=True)
+
+
 def main() -> None:
     rows = load_rows()
     print(rows[["model", "strategy", "f1_mean"]].to_string(index=False))
     table_picture(rows)
+    # The same table with every strategy, for the appendix.
+    all_rows = load_all_rows()
+    table_picture(all_rows, name="table_all_rows.png",
+                  title="Malicious user prediction: every model and every imbalance strategy")
     table3_picture(rows)
     bars_panel(rows)
     bars_grouped(rows)

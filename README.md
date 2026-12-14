@@ -16,6 +16,7 @@ appears in the CZ model.
 | `quantum_model.py` | CZ-ring variational circuit, exact statevector and noisy simulators, shot sampling, Qiskit circuit and the CX guard, fidelity kernel |
 | `baselines.py` | SVM (RBF, linear), logistic regression, decision tree, KNN, random forest, XGBoost, MLP, 1D-CNN, with a small grid search |
 | `train_eval.py` | runs every experiment, writes tables (CSV and LaTeX), figures and the analysis |
+| `bb84.py` | BB84 quantum key distribution: sifting, eavesdropper attack, QBER, error correction, privacy amplification, and a one-time-pad demo on the alert message |
 | `results/` | what the last run produced |
 
 ## Install
