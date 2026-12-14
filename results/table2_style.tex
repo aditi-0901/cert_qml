@@ -1,0 +1,55 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\begin{tabular}{@{}p{0.24\textwidth}p{0.12\textwidth}p{0.11\textwidth}p{0.22\textwidth}p{0.07\textwidth}p{0.19\textwidth}@{}}
+\toprule
+Model / approach & Strategy & Dataset & Implementation & Params & Result \\
+\midrule
+Logistic regression & none & synthetic, user-day & strong baseline on tabular data & 11 & acc 0.995±0.001, prec 0.974, rec 0.903, F1 0.936±0.014, PR-AUC 0.986 \\
+SVM (linear) & none & synthetic, user-day & linear SVM & 60 & acc 0.995±0.001, prec 0.974, rec 0.903, F1 0.936±0.014, PR-AUC 0.990 \\
+SVM (linear) & class\_weight & synthetic, user-day & linear SVM & 128 & acc 0.995±0.001, prec 0.965, rec 0.906, F1 0.934±0.021, PR-AUC 0.980 \\
+Random forest & none & synthetic, user-day & the paper's 2022 baseline [37] & 21514 & acc 0.995±0.001, prec 0.973, rec 0.883, F1 0.925±0.022, PR-AUC 0.980 \\
+SVM (RBF) & none & synthetic, user-day & kernel SVM on the scaled features & 219 & acc 0.994±0.002, prec 0.945, rec 0.895, F1 0.917±0.036, PR-AUC 0.958 \\
+KNN (k=5) & class\_weight & synthetic, user-day & no training cost, slow at inference & 0 & acc 0.993±0.004, prec 1.000, rec 0.840, F1 0.913±0.012, PR-AUC 0.923 \\
+KNN (k=5) & none & synthetic, user-day & no training cost, slow at inference & 0 & acc 0.993±0.004, prec 1.000, rec 0.840, F1 0.913±0.012, PR-AUC 0.923 \\
+1D-CNN & smote & synthetic, user-day & 1-D CNN, PyTorch & 1665 & acc 0.994±0.002, prec 0.928, rec 0.901, F1 0.912±0.048, PR-AUC 0.972 \\
+SVM (linear) & smote & synthetic, user-day & linear SVM & - & acc 0.993±0.003, prec 0.874, rec 0.953, F1 0.911±0.031, PR-AUC 0.983 \\
+XGBoost & smote & synthetic, user-day & the paper's 2020 baseline [33] & 80423 & acc 0.994±0.002, prec 0.936, rec 0.893, F1 0.909±0.053, PR-AUC 0.982 \\
+MLP (feed-forward) & smote & synthetic, user-day & same family as the paper's QNN comparison [38] & - & acc 0.994±0.004, prec 0.950, rec 0.879, F1 0.909±0.046, PR-AUC 0.954 \\
+MLP (feed-forward) & class\_weight & synthetic, user-day & same family as the paper's QNN comparison [38] & 2817 & acc 0.993±0.003, prec 0.967, rec 0.861, F1 0.906±0.048, PR-AUC 0.952 \\
+MLP (feed-forward) & none & synthetic, user-day & same family as the paper's QNN comparison [38] & 2817 & acc 0.993±0.003, prec 0.967, rec 0.861, F1 0.906±0.048, PR-AUC 0.952 \\
+SVM (RBF) & class\_weight & synthetic, user-day & kernel SVM on the scaled features & 250 & acc 0.993±0.003, prec 0.919, rec 0.895, F1 0.905±0.050, PR-AUC 0.959 \\
+Logistic regression & smote & synthetic, user-day & strong baseline on tabular data & - & acc 0.993±0.003, prec 0.860, rec 0.958, F1 0.905±0.037, PR-AUC 0.986 \\
+Quantum VQC (CZ) & class\_weight & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.992±0.004, prec 0.887, rec 0.916, F1 0.901±0.024, PR-AUC 0.963 \\
+1D-CNN & none & synthetic, user-day & 1-D CNN, PyTorch & 1665 & acc 0.988±0.015, prec 0.830, rec 0.959, F1 0.884±0.077, PR-AUC 0.987 \\
+1D-CNN & class\_weight & synthetic, user-day & 1-D CNN, PyTorch & 1665 & acc 0.988±0.015, prec 0.830, rec 0.959, F1 0.884±0.077, PR-AUC 0.987 \\
+Logistic regression & class\_weight & synthetic, user-day & strong baseline on tabular data & 11 & acc 0.991±0.003, prec 0.816, rec 0.970, F1 0.884±0.045, PR-AUC 0.984 \\
+XGBoost & none & synthetic, user-day & the paper's 2020 baseline [33] & 67546 & acc 0.992±0.003, prec 0.965, rec 0.824, F1 0.884±0.068, PR-AUC 0.976 \\
+Quantum VQC (CZ) & smote & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.990±0.002, prec 0.811, rec 0.953, F1 0.875±0.039, PR-AUC 0.973 \\
+SVM (RBF) & smote & synthetic, user-day & kernel SVM on the scaled features & - & acc 0.992±0.005, prec 0.961, rec 0.815, F1 0.872±0.093, PR-AUC 0.942 \\
+XGBoost & class\_weight & synthetic, user-day & the paper's 2020 baseline [33] & 87153 & acc 0.990±0.006, prec 0.923, rec 0.805, F1 0.845±0.139, PR-AUC 0.957 \\
+KNN (k=5) & smote & synthetic, user-day & no training cost, slow at inference & - & acc 0.987±0.007, prec 0.787, rec 0.912, F1 0.842±0.052, PR-AUC 0.873 \\
+QSVM (fidelity kernel, CZ) & class\_weight & synthetic, user-day & fixed CZ feature map + |<a|b>|^2 kernel + SVC(precomputed) & 24 & acc 0.987±0.012, prec 0.931, rec 0.737, F1 0.807±0.182, PR-AUC 0.926 \\
+Random forest & smote & synthetic, user-day & the paper's 2022 baseline [37] & 27368 & acc 0.988±0.010, prec 0.962, rec 0.731, F1 0.784±0.269, PR-AUC 0.971 \\
+Quantum VQC (CZ) & none & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.987±0.002, prec 0.996, rec 0.630, F1 0.765±0.099, PR-AUC 0.954 \\
+Decision tree & smote & synthetic, user-day & single tree, depth capped & 31 & acc 0.976±0.011, prec 0.646, rec 0.793, F1 0.698±0.190, PR-AUC 0.626 \\
+Decision tree & none & synthetic, user-day & single tree, depth capped & 41 & acc 0.982±0.011, prec 0.840, rec 0.622, F1 0.692±0.264, PR-AUC 0.601 \\
+Random forest & class\_weight & synthetic, user-day & the paper's 2022 baseline [37] & 25906 & acc 0.985±0.010, prec 0.961, rec 0.620, F1 0.689±0.350, PR-AUC 0.944 \\
+Decision tree & class\_weight & synthetic, user-day & single tree, depth capped & 55 & acc 0.972±0.011, prec 0.541, rec 0.700, F1 0.596±0.333, PR-AUC 0.523 \\
+Quantum VQC (CX) & none & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.976±0.006, prec 0.943, rec 0.372, F1 0.518±0.166, PR-AUC 0.811 \\
+Quantum VQC (CX) & smote & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.844±0.123, prec 0.281, rec 0.860, F1 0.380±0.198, PR-AUC 0.635 \\
+Quantum VQC (CX) & class\_weight & synthetic, user-day & Qiskit circuit + NumPy statevector, 22 trainable rotation angles + head & 51 & acc 0.813±0.069, prec 0.185, rec 0.916, F1 0.295±0.136, PR-AUC 0.549 \\
+Data allocation with fake objects [26] (2011) & agent/object selection & - & Python & probability & guilty user \\
+RNN feed-forward [27] (2018) & feed-forward network & VirusTotal & Python 2.7 & accuracy & malicious malware \\
+Regression / RF / DNN [28] (2018) & feed-forward network & RSeBIS & Python & TPR/FPR & malicious payload \\
+Threshold guilt detection [29] (2019) & round-robin allocation & - & C & avg probability & malicious entity (75\% gain) \\
+Deep Q-learning [30] (2019) & state-action pairs & Twitter & Python & accuracy & social bot \\
+PSO-PNN [32] (2020) & MLP + particle swarm & UNSW-NB15 & Python & precision & malicious user \\
+XGBoost [33] (2020) & ensemble & UCI & Python & accuracy & malicious user \\
+Attribute-based access control [34] (2021) & real-time + history & UCI & Python & RMSE & malicious insider \\
+Random forest [37] (2022) & LAMP + AWS & Magneto MSSQL & Python & accuracy & malicious user \\
+Quantum qubits + MLP [38] (2022) & quantum layer + feed-forward & CMU CERT & Python & accuracy & malicious user \\
+\bottomrule
+\end{tabular}
+\caption{Reproduction rows (user-day CERT slice) above, paper rows below.}
+\end{table*}

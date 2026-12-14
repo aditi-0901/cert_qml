@@ -1,0 +1,74 @@
+{
+  "data_source": "synthetic",
+  "rows": 6000,
+  "users": 200,
+  "malicious_days": 263,
+  "class_rate": 0.043833333333333335,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "strategies": [
+    "none",
+    "class_weight",
+    "smote"
+  ],
+  "quantum_iterations": 70,
+  "quantum_train_cap": 500,
+  "entangler_default": "cz",
+  "cz_gate_check": {
+    "gate_counts": {
+      "ry": 40,
+      "rz": 20,
+      "cz": 20,
+      "measure": 10
+    },
+    "cz_expected": 20,
+    "depth": 27
+  },
+  "availability": {
+    "xgboost": true,
+    "torch (1D-CNN)": true,
+    "imbalanced-learn (SMOTE)": true
+  },
+  "python": "3.12.14",
+  "elapsed_seconds": 1261.8,
+  "assumptions": [
+    "Release r4.2 is the default. r4.2 is 1000 users over 17 months; r6.2 is larger and slower to parse, so it is opt-in with --release r6.2.",
+    "A user is malicious (label 1) for those days that fall inside a window listed in the answers file, and benign (label 0) otherwise.",
+    "Users that are never listed in the answers file have no malicious days.",
+    "Working hours are 08:00-19:00 local time, as stated in the task brief; anything outside that is 'after hours'. Saturday and Sunday are weekend.",
+    "Psychometric scores are one value per user; they are copied to every day of that user. Missing psychometric rows are filled with the training-set median.",
+    "The synthetic stand-in has the same columns and the same class rate as a typical CERT slice (about 3% malicious user-days). It is generated only when CERT data is absent, and every result file records which source ran."
+  ],
+  "features_used": [
+    "logon_count",
+    "logon_after_hours",
+    "logon_weekend",
+    "logon_distinct_pc",
+    "device_connect",
+    "device_after_hours",
+    "file_copies",
+    "file_distinct_names",
+    "email_count",
+    "email_attachments",
+    "email_external",
+    "email_size_kb",
+    "http_count",
+    "http_job_sites",
+    "http_cloud_storage",
+    "http_leak_sites",
+    "ocean_openness",
+    "ocean_conscientiousness",
+    "ocean_extraversion",
+    "ocean_agreeableness",
+    "ocean_neuroticism",
+    "role_code",
+    "business_unit_code"
+  ],
+  "pipeline": "mi selection, 10 features: logon_after_hours, device_connect, device_after_hours, file_copies, file_distinct_names, ocean_openness, ocean_conscientiousness, ocean_extraversion, ocean_agreeableness, ocean_neuroticism | top MI: file_copies=0.111, ocean_neuroticism=0.111, ocean_conscientiousness=0.110, ocean_agreeableness=0.109, ocean_extraversion=0.109",
+  "run_at": "2026-12-12 17:52:16"
+}
