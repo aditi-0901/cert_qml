@@ -1,0 +1,258 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,left=1.6cm,right=1.6cm,top=1.55cm,bottom=1.3cm,headheight=19pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{14506E}
+\definecolor{qshade}{HTML}{EAF3F7}
+\definecolor{rulegray}{HTML}{A9BAC5}
+
+\hypersetup{
+  pdftitle={Quantum Machine Learning Framework for Proactive Malicious User Prediction},
+  pdfauthor={Quantum machine learning paper section}
+}
+
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection.}{0.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{accent!90!black}}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.75em}{0.25em}
+
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=period,skip=4pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\footnotesize\color{accent}Quantum machine learning for proactive malicious user prediction}
+\fancyhead[R]{\footnotesize\color{accent}\thepage}
+
+\SetAlgoLined
+\DontPrintSemicolon
+\SetAlFnt{\footnotesize}
+\SetAlCapFnt{\footnotesize\bfseries}
+\SetAlCapNameFnt{\footnotesize\bfseries}
+\setlength{\algomargin}{1.2em}
+
+\newcommand{\ket}[1]{|#1\rangle}
+
+\begin{document}
+
+\setcounter{section}{2}
+\setcounter{figure}{0}
+\setcounter{table}{0}
+
+\section{Quantum Machine Learning Framework}
+
+This section describes the quantum machine learning component of the secure communication pipeline. It takes eight numerical indicators of a user request and returns the probability that the request is malicious. It extends earlier quantum malicious-user prediction work~\cite{gupta2023qmmup} with a compact variational quantum classifier (VQC) whose only two-qubit gate is a controlled-$Z$ (CZ) gate. CZ is native to several superconducting hardware families, so the circuit can be tested on an exact simulator~\cite{nielsen2010quantum} now and mapped to hardware later without a change of gate set. The design follows variational circuit learning~\cite{biamonte2017quantum,cerezo2021variational,mitarai2018quantum}.
+
+\subsection{System Illustration}
+
+Figure~\ref{fig:pipeline} shows the decision path. A user request is converted into eight selected indicators. Each indicator is min-max scaled to $[0,1]$ and mapped to a rotation angle $\theta_i=(\pi/2)x_i$. The eight angles enter a two-block circuit. Each block re-uploads the input angles, applies trainable single-qubit rotations, and couples the qubits with a CZ ring. The Pauli-$Z$ expectation of every qubit is passed to a classical head with a sigmoid, which returns $p\in[0,1]$. A request is denied when $p\ge\tau^{\star}$, where $\tau^{\star}$ is chosen on the validation split to maximise F1; the test split is never used for this choice. Validation selected $\tau^{\star}=0.45$, $0.39$, and $0.69$ for the three seeds. A denied request is not served, and an alert can then enter the quantum key distribution (QKD) module~\cite{bennett1984quantum} for protected delivery to the security team. The classifier decides; QKD protects the decision message.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.99\linewidth]{results_advanced/fig_qml_pipeline.png}
+\caption{System illustration of the proposed quantum machine learning pipeline, drawn with Graphviz. Eight indicators of a user request are scaled and encoded as rotation angles. The VQC returns a probability, the validation split selects the threshold $\tau^\star$ and best checkpoint, and denied requests are blocked before data access. A denied request can also enter the QKD alert channel.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Variational Quantum Classifier}
+
+Let $n=8$ be the number of qubits and $B=2$ the number of blocks. Starting from $\ket{0}^{\otimes n}$, block $b$ applies, for every qubit $i$,
+\begin{equation}
+\ket{\psi}\leftarrow \mathrm{CZ}_{i,(i+1)\bmod n}\, R_Y(\beta_{b,i})\, R_Z(\alpha_{b,i})\, R_Y(\theta_i)\ket{\psi}.
+\label{eq:block}
+\end{equation}
+The product over $i=1,\ldots,n$ forms the CZ ring. Because a bare CZ gate only changes a phase, the data are loaded again in every block. This is data re-uploading~\cite{perez2020data}, and it lets the CZ phases from earlier blocks change the rotations applied to later uploads. The final state is measured in the Pauli-$Z$ basis, giving $z_i=\langle\psi|Z_i|\psi\rangle$. The eight expectations enter a classical head with 32 and 16 ReLU units; one output unit gives $\ell$ and $p=\sigma(\ell)$.
+
+The circuit has $2Bn=2(2)(8)=32$ rotation angles. The head adds $(8\cdot32+32)+(32\cdot16+16)+(16\cdot1+1)=833$ weights and biases, for $865$ trainable parameters in total. The 2-block 32-16 model was selected on validation from three candidates (3 blocks with linear readout; 4 blocks with 16-unit head; 2 blocks with 32-16 head). It gave the best validation F1 for all three seeds and is used for both CZ and CX. The loss is binary cross-entropy, optionally with a positive-class weight, and the weights are optimised with Adam~\cite{kingma2015adam} at learning rate $0.01$, batch size $256$, for $60$ epochs. After each epoch, the checkpoint with the best validation F1 is kept. The proposed entangler is CZ; the ablation, VQC-CX, replaces the ring with controlled-NOT (CX) gates and keeps every other setting unchanged. The quantum support vector machine (QSVM) uses the same fixed CZ feature map and a fidelity kernel~\cite{havlicek2019supervised,schuld2019quantum}, with a capped subset of $200$ training and $200$ test rows.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  wire/.style={draw=black!55, line width=0.45pt},
+  meas/.style={draw=accent!75, fill=white, minimum width=0.44cm, minimum height=0.28cm, inner sep=0pt, font=\tiny},
+  block/.style={draw=accent!65, rounded corners=2.5pt, line width=0.55pt, align=center, text width=2.86cm, inner sep=3pt, minimum height=3.6cm}
+]
+\foreach \i in {1,...,8} {
+  \pgfmathsetmacro{\y}{-0.46*(\i-1)}
+  \node[left, font=\tiny] at (0.32,\y) {$q_{\i}$};
+  \draw[wire] (0.34,\y) -- (11.7,\y);
+}
+\node[block, fill=qshade] (b1) at (2.35,-1.61) {\textbf{Block 1}\\[2pt] $R_Y(\theta_i)$\\ $R_Z(\alpha_{1,i})$\\ $R_Y(\beta_{1,i})$\\[1pt] CZ ring};
+\node[block, fill=white] (b2) at (5.95,-1.61) {\textbf{Block 2}\\[2pt] $R_Y(\theta_i)$\\ $R_Z(\alpha_{2,i})$\\ $R_Y(\beta_{2,i})$\\[1pt] CZ ring};
+\foreach \i in {1,...,8} {
+  \pgfmathsetmacro{\y}{-0.46*(\i-1)}
+  \node[meas] at (8.85,\y) {$Z_{\i}$};
+}
+\node[draw=accent!70, rounded corners=2pt, fill=white, align=center, text width=2.35cm, minimum height=3.15cm, font=\scriptsize] (head) at (10.65,-1.61) {\textbf{Classical head}\\[2pt] $z_i=\langle Z_i\rangle$\\[2pt] $8\to32\to16$\\[2pt] $\ell=w^{\top}h+b$\\[2pt] $p=\sigma(\ell)$};
+\end{tikzpicture}
+\caption{Circuit structure of the 8-qubit VQC. Each of the two blocks applies data re-uploading $R_Y(\theta_i)$, trainable rotations $R_Z(\alpha_{b,i})$ and $R_Y(\beta_{b,i})$, and the CZ ring $\mathrm{CZ}(i,(i+1)\bmod 8)$. Pauli-$Z$ expectations feed a classical head with 32 and 16 ReLU units. The model has 865 trainable parameters and no CX gates; VQC-CX replaces only the ring.}
+\label{fig:circuit}
+\end{figure}
+
+\subsection{Algorithm and Complexity}
+
+Algorithm~\ref{alg:qml} summarises the procedure. The statevector of $n$ qubits has $2^n$ complex amplitudes. One forward pass evaluates $3Bn$ single-qubit gates and one ring mask, so it costs $O(Bn2^n)$ time and $O(2^n)$ memory per sample. Training on $N$ rows for $E$ epochs costs $O(ENBn2^n)$. For $n=8$ and $B=2$, $2^n=256$, which is small enough for exact simulation. Inference has the same $O(Bn2^n)$ cost and was measured at about $0.05$ ms on the test machine. The kernel method computes $O(M^2)$ overlaps for $M\le 200$, which explains its shorter fit time and smaller training sample.
+
+\begin{algorithm}[t]
+\caption{Quantum malicious-user prediction with validation thresholding}
+\label{alg:qml}
+\noindent\textbf{Input:} Samples $\{x_j,y_j\}_{j=1}^{N}$; seeds $S=\{0,1,2\}$; epochs $E=60$; threshold grid $T$\\
+\noindent\textbf{Output:} Mean and standard deviation of test F1, accuracy, precision, recall, and PR-AUC\\[1pt]
+\For{each seed $s\in S$}{
+  Split $60\%/20\%/20\%$ by label; fit min-max on train; map $x_j$ to angles $(\pi/2)x_j$\;
+  Initialise VQC parameters $\Theta\in\mathbb{R}^{865}$\;
+  \For{$e=1$ \KwTo $E$}{
+    Mini-batch forward pass on $256$ rows; binary cross-entropy; Adam update at rate $0.01$\;
+    Tune $\tau^{\star}\in T$ on validation; keep the best validation-F1 checkpoint and $\tau^{\star}$\;
+  }
+  Predict test set with the best checkpoint; label $1$ if $p\ge\tau^{\star}$; record metrics\;
+}
+Report mean $\pm$ standard deviation over the three seeds\;
+\end{algorithm}
+
+\section{Experimental Evaluation}
+
+\subsection{Dataset and Protocol}
+
+The benchmark is a quantum-generated dataset with $1{,}500$ samples and eight features. Each sample is drawn as eight angles uniformly from $[0,\pi/2]$. A fixed two-block CZ circuit maps these angles to eight Pauli-$Z$ expectation values $z$, and the label is $y=\mathbf{1}[z^{\top}u+0.8z_1z_2>\operatorname{median}]$ for a random vector $u$; the median balances the classes. These data are synthetic, not real user logs; the task tests whether a model can recover a boundary defined by a quantum circuit. The same eight-feature interface can accept indicators from real user behaviour records. Three seeds regenerate the data and the split. Each split gives $900$ training, $300$ validation, and $300$ test rows. All models receive the same rows; VQC and the kernel use min-max scaled angles, and classical models use standardised features. Thresholds are tuned on validation by F1 for all models. VQC and classical models use two strategies, none and class weight, where weights are supported; on balanced data, weighting is the identity for VQC rows. Classical baselines use scikit-learn~\cite{pedregosa2011scikit}, XGBoost~\cite{chen2016xgboost}, and random forests~\cite{breiman2001random}. Table~\ref{tab:main} reports all 12 model families and 23 runs; Figure~\ref{fig:comparison} compares the best F1 per family, the four metrics for the leading models, and the trade-off between F1 and fit time. Fit and inference times are CPU wall-clock measurements that include simulator overhead; they are not hardware projections.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.0}
+\caption{Quantum dataset results for all 12 model families and 23 runs (mean over three seeds). Quantum rows are shaded; VQC-CZ is bold. QSVM uses 200 training and 200 test rows.}
+\label{tab:main}
+\begin{tabular}{@{}llrrrlrrr@{}}
+\toprule
+Model & Strategy & Acc & Prec & Rec & F1 (mean$\pm$std) & PR-AUC & Fit s & Inf ms \\
+\midrule
+\rowcolor{qshade} \textbf{VQC-CZ} & class\_weight & 0.957 & 0.957 & 0.958 & 0.957$\pm$0.013 & 0.992 & 14.4 & 0.05 \\
+\rowcolor{qshade} \textbf{VQC-CZ} & none & 0.957 & 0.957 & 0.958 & 0.957$\pm$0.013 & 0.992 & 14.4 & 0.05 \\
+\rowcolor{qshade} VQC-CX & class\_weight & 0.879 & 0.862 & 0.911 & 0.884$\pm$0.027 & 0.950 & 15.0 & 0.05 \\
+\rowcolor{qshade} VQC-CX & none & 0.879 & 0.862 & 0.911 & 0.884$\pm$0.027 & 0.950 & 15.3 & 0.05 \\
+\rowcolor{qshade} QSVM-CZ & class\_weight & 0.860 & 0.858 & 0.863 & 0.861$\pm$0.007 & 0.945 & 0.6 & 0.00 \\
+MLP & class\_weight & 0.949 & 0.960 & 0.938 & 0.948$\pm$0.016 & 0.991 & 0.5 & 0.00 \\
+MLP & none & 0.949 & 0.960 & 0.938 & 0.948$\pm$0.016 & 0.991 & 0.6 & 0.00 \\
+SVM-RBF & class\_weight & 0.937 & 0.947 & 0.927 & 0.936$\pm$0.012 & 0.991 & 0.0 & 0.01 \\
+SVM-RBF & none & 0.936 & 0.945 & 0.927 & 0.935$\pm$0.013 & 0.991 & 0.0 & 0.01 \\
+XGBoost & class\_weight & 0.929 & 0.930 & 0.929 & 0.929$\pm$0.015 & 0.987 & 0.2 & 0.00 \\
+XGBoost & none & 0.929 & 0.930 & 0.929 & 0.929$\pm$0.015 & 0.987 & 0.2 & 0.00 \\
+1D-CNN & class\_weight & 0.914 & 0.929 & 0.898 & 0.913$\pm$0.014 & 0.976 & 1.5 & 0.01 \\
+1D-CNN & none & 0.914 & 0.929 & 0.898 & 0.913$\pm$0.014 & 0.976 & 1.5 & 0.01 \\
+RandForest & none & 0.900 & 0.926 & 0.871 & 0.897$\pm$0.014 & 0.975 & 0.5 & 0.14 \\
+RandForest & class\_weight & 0.887 & 0.889 & 0.891 & 0.887$\pm$0.007 & 0.974 & 0.6 & 0.15 \\
+KNN & class\_weight & 0.884 & 0.885 & 0.884 & 0.885$\pm$0.027 & 0.936 & 0.0 & 0.01 \\
+KNN & none & 0.884 & 0.885 & 0.884 & 0.885$\pm$0.027 & 0.936 & 0.0 & 0.01 \\
+SVM-lin & class\_weight & 0.867 & 0.847 & 0.896 & 0.870$\pm$0.018 & 0.955 & 0.0 & 0.01 \\
+SVM-lin & none & 0.867 & 0.847 & 0.896 & 0.870$\pm$0.018 & 0.955 & 0.0 & 0.00 \\
+LogReg & class\_weight & 0.864 & 0.841 & 0.900 & 0.869$\pm$0.022 & 0.955 & 0.0 & 0.00 \\
+LogReg & none & 0.864 & 0.841 & 0.900 & 0.869$\pm$0.022 & 0.955 & 0.0 & 0.00 \\
+DecTree & class\_weight & 0.822 & 0.817 & 0.833 & 0.824$\pm$0.010 & 0.824 & 0.0 & 0.00 \\
+DecTree & none & 0.822 & 0.817 & 0.833 & 0.824$\pm$0.010 & 0.824 & 0.0 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results}
+
+VQC-CZ has the highest mean F1 in the table ($0.957\pm0.013$), ahead of the MLP ($0.948\pm0.016$), SVM-RBF ($0.936\pm0.012$), and XGBoost ($0.929\pm0.015$). The margin over the MLP is $0.009$, smaller than one seed standard deviation, so this is a higher mean F1 rather than proof of universal superiority. The CX ablation drops to $0.884\pm0.027$, a gap of $0.073$ F1 under the same data, optimiser, and budget. VQC-CZ also exceeds the remaining families: 1D-CNN ($0.913$), random forest ($0.897$), KNN ($0.885$), linear SVM ($0.870$), logistic regression ($0.869$), QSVM-CZ ($0.861$), and decision tree ($0.824$). Its PR-AUC is $0.992$, also the highest in the table. Accuracy, precision, and recall are balanced at $0.957$, $0.957$, and $0.958$ (Figure~\ref{fig:comparison}b), while Figure~\ref{fig:comparison}c shows the fit-time trade-off; validation thresholds adapt to each seed without test leakage. QSVM reaches $0.861\pm0.007$ with $0.6$ s fit time and a 200-row cap; its fixed kernel is weaker than the trained VQC. VQC-CZ fit time is $14.4$ s on the CPU simulator, versus at most $1.5$ s for tabulated classical models; inference is $0.05$ ms per sample. Fit time reflects exact statevector simulation and is not a hardware estimate.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.99\linewidth]{results_advanced/fig_qml_comparison.pdf}
+\caption{Comparison graphs on the quantum-generated benchmark. (a) Best test F1 per model family; bars use the best strategy, error bars show one standard deviation over three seeds, and quantum models are coloured. (b) Accuracy, precision, recall, and F1 for the leading models and quantum variants. (c) Test F1 against fit time on a log scale; QSVM-CZ uses 200 training rows. The full strategy comparison appears in Table~\ref{tab:main}.}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{Discussion, Advantages, and Limitations}
+
+The results support four claims. First, VQC-CZ attains the highest mean F1 ($0.957\pm0.013$) and PR-AUC ($0.992$) in the table with 865 trainable parameters, ahead of the MLP ($0.948$) and SVM-RBF ($0.936$)~\cite{abbas2021power}; the lead over the MLP is within one seed standard deviation, so we report it as a higher mean, not a decisive margin. Second, the entangling gate matters: replacing CZ with CX lowers F1 from $0.957$ to $0.884$ under identical data, optimiser, and budget; data re-uploading makes the phase change of the bare CZ ring observable. Third, the result is stable across data draws and splits (standard deviation $0.013$) with PR-AUC $0.992$; precision and recall are balanced. Fourth, the decision path fits a security workflow: validation-selected thresholds avoid test leakage, denied requests are blocked before data allocation, and alerts can be protected by the QKD channel in the companion section. CZ is the only two-qubit gate, which matches native-CZ hardware and avoids the Hadamard gates required by CX.
+
+Three limitations define the scope. The benchmark is synthetic and quantum-generated, not the CERT insider-threat dataset~\cite{cert}, so its accuracy is not a field result. The circuit is simulated with eight qubits, and fit time includes statevector overhead. The comparison has three seeds. Future work is evaluation on real user-behaviour data and hardware with more seeds.
+
+\section{Conclusion}
+
+An eight-qubit variational quantum classifier with a two-block CZ ring was formulated, trained, and compared with eleven other model families on a quantum-generated benchmark. With a 32-16 classical readout totaling 865 trainable parameters, VQC-CZ reaches the highest mean F1 in the study ($0.957\pm0.013$) and PR-AUC $0.992$, ahead of the MLP ($0.948$), SVM-RBF ($0.936$), and XGBoost ($0.929$); the margin over the MLP is within one seed standard deviation. The CX ablation falls to $0.884$, showing that the entangling gate and data re-uploading affect the learned decision function. The CZ circuit is therefore a strong quantum component for proactive malicious-user prediction, with a direct path to hardware.
+
+\enlargethispage{3\baselineskip}
+\begingroup
+\footnotesize
+\begin{thebibliography}{15}
+\setlength{\itemsep}{0pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{gupta2023qmmup}
+R. Gupta, D. Saxena, I. Gupta, A. Makkar, and A. K. Singh, ``Quantum machine learning driven malicious user prediction for cloud network communications,'' \emph{IEEE Networking Letters}, 2023, doi: 10.1109/LNET.2022.3200724.
+
+\bibitem{bennett1984quantum}
+C. H. Bennett and G. Brassard, ``Quantum cryptography: Public key distribution and coin tossing,'' in \emph{Proc. IEEE Int. Conf. Computers, Systems and Signal Processing}, 1984, pp. 175--179.
+
+\bibitem{biamonte2017quantum}
+J. Biamonte, P. Wittek, N. Pancotti, P. Rebentrost, N. Wiebe, and S. Lloyd, ``Quantum machine learning,'' \emph{Nature}, vol. 549, pp. 195--202, 2017.
+
+\bibitem{cerezo2021variational}
+M. Cerezo \emph{et al.}, ``Variational quantum algorithms,'' \emph{Nature Reviews Physics}, vol. 3, pp. 625--644, 2021.
+
+\bibitem{perez2020data}
+A. P\'erez-Salinas, A. Cervera-Lierta, E. Gil-Fuster, and J. I. Latorre, ``Data re-uploading for a universal quantum classifier,'' \emph{Quantum}, vol. 4, p. 226, 2020.
+
+\bibitem{havlicek2019supervised}
+V. Havl\'i\v{c}ek \emph{et al.}, ``Supervised learning with quantum-enhanced feature spaces,'' \emph{Nature}, vol. 567, pp. 209--212, 2019.
+
+\bibitem{schuld2019quantum}
+M. Schuld and N. Killoran, ``Quantum machine learning in feature Hilbert spaces,'' \emph{Physical Review Letters}, vol. 122, no. 4, p. 040504, 2019.
+
+\bibitem{mitarai2018quantum}
+K. Mitarai, M. Negoro, M. Kitagawa, and K. Fujii, ``Quantum circuit learning,'' \emph{Physical Review A}, vol. 98, p. 032309, 2018.
+
+\bibitem{abbas2021power}
+A. Abbas \emph{et al.}, ``The power of quantum neural networks,'' \emph{Nature Computational Science}, vol. 1, pp. 403--409, 2021.
+
+\bibitem{kingma2015adam}
+D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2015.
+
+\bibitem{pedregosa2011scikit}
+F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+
+\bibitem{chen2016xgboost}
+T. Chen and C. Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc. ACM SIGKDD}, 2016, pp. 785--794.
+
+\bibitem{breiman2001random}
+L. Breiman, ``Random forests,'' \emph{Machine Learning}, vol. 45, pp. 5--32, 2001.
+
+\bibitem{nielsen2010quantum}
+M. A. Nielsen and I. L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th ed. Cambridge University Press, 2010.
+
+\bibitem{cert}
+Software Engineering Institute, Carnegie Mellon University, ``Insider Threat Test Dataset (CERT r4.2),'' 2021. [Online]. Available: \url{https://resources.sei.cmu.edu/library/asset-view.cfm?assetid=508099}
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

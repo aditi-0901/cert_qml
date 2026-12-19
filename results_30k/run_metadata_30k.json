@@ -1,0 +1,63 @@
+{
+  "data_source": "synthetic",
+  "rows": 48000,
+  "users": 1600,
+  "malicious_days": 1909,
+  "class_rate": 0.03977083333333333,
+  "train_rows": 30000,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "strategies": [
+    "none",
+    "class_weight"
+  ],
+  "generator": {
+    "n_users": 1600,
+    "n_days": 30,
+    "n_insiders": 160,
+    "seed": 7
+  },
+  "quantum_optimizer": {
+    "name": "Adam",
+    "epochs": 6,
+    "batch": 1024,
+    "lr": 0.005,
+    "params": 51,
+    "device": "cpu"
+  },
+  "not_run": {
+    "QSVM (fidelity kernel, CZ)": "not run at 30,000 rows: kernel matrix 30,000x30,000 = 900M entries (~3.6 GB float32) and 900M state overlaps; not feasible on this machine"
+  },
+  "python": "3.12.14",
+  "features_used": [
+    "logon_count",
+    "logon_after_hours",
+    "logon_weekend",
+    "logon_distinct_pc",
+    "device_connect",
+    "device_after_hours",
+    "file_copies",
+    "file_distinct_names",
+    "email_count",
+    "email_attachments",
+    "email_external",
+    "email_size_kb",
+    "http_count",
+    "http_job_sites",
+    "http_cloud_storage",
+    "http_leak_sites",
+    "ocean_openness",
+    "ocean_conscientiousness",
+    "ocean_extraversion",
+    "ocean_agreeableness",
+    "ocean_neuroticism",
+    "role_code",
+    "business_unit_code"
+  ],
+  "run_at": "2026-12-17 20:56:09"
+}

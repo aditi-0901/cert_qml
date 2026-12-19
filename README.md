@@ -17,7 +17,28 @@ appears in the CZ model.
 | `baselines.py` | SVM (RBF, linear), logistic regression, decision tree, KNN, random forest, XGBoost, MLP, 1D-CNN, with a small grid search |
 | `train_eval.py` | runs every experiment, writes tables (CSV and LaTeX), figures and the analysis |
 | `bb84.py` | BB84 quantum key distribution: sifting, eavesdropper attack, QBER, error correction, privacy amplification, and a one-time-pad demo on the alert message |
+| `torch_models.py` | differentiable PyTorch copy of the CZ-ring VQC (51 trainable parameters) for training on large row counts |
+| `train_30k.py` | the 30,000-training-row study: every model gets the same 30,000 rows (larger synthetic table, user-grouped split, stratified cap) |
 | `results/` | what the last run produced |
+| `results_30k/` | output of the 30,000-training-row run (`runs_30k.csv`, `main_results_30k.csv`, `table2_style_30k.*`, `table_all_rows_30k.csv/.md/.tex/.png`, `analysis_30k.md`, `table_30k.png`, `f1_bar_30k.png`) |
+
+## 30,000-row run
+
+The professor asked for the same training-set size for every algorithm. `train_30k.py` builds
+a larger synthetic table (1,600 users x 30 days = 48,000 user-days), splits 70/15/15 by user,
+and caps the training part to exactly 30,000 rows for every model and seed. Run:
+
+```bash
+python train_30k.py --stage all --epochs 12
+```
+
+Notes:
+- The VQC keeps 51 parameters and the CZ (or CX) ring, trained with Adam on CPU (PyTorch MPS
+  does not support backward through complex tensors). COBYLA cannot train on 30,000 rows.
+- QSVM is not run at 30,000 rows: the 30,000 x 30,000 kernel matrix needs 900 million entries.
+- SMOTE is dropped because it changes the number of training rows.
+- Classical and quantum stages run in separate processes: xgboost and PyTorch complex ops
+  crash together on this Mac.
 
 ## Install
 

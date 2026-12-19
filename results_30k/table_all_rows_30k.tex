@@ -1,0 +1,34 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\begin{tabular}{@{}l l r r r l r r r@{}}
+\toprule
+Model & Strategy & Acc & Prec & Rec & F1 (mean$\pm$std) & PR-AUC & Fit s & Inf ms \\
+\midrule
+VQC-CZ & class\_weight & 0.991 & 0.834 & 0.972 & 0.897$\pm$0.023 & 0.983 & 86.7 & 0.10 \\
+VQC-CZ & none & 0.962 & 0.600 & 0.021 & 0.040$\pm$0.042 & 0.873 & 88.1 & 0.09 \\
+VQC-CX & class\_weight & 0.981 & 0.685 & 0.972 & 0.799$\pm$0.085 & 0.964 & 93.0 & 0.10 \\
+VQC-CX & none & 0.982 & 0.999 & 0.525 & 0.685$\pm$0.068 & 0.968 & 94.3 & 0.10 \\
+LogReg & none & 0.996 & 0.969 & 0.933 & 0.951$\pm$0.007 & 0.986 & 0.1 & 0.00 \\
+SVM-lin & none & 0.996 & 0.968 & 0.933 & 0.950$\pm$0.006 & 0.985 & 3.4 & 0.00 \\
+SVM-lin & class\_weight & 0.996 & 0.969 & 0.931 & 0.949$\pm$0.007 & 0.985 & 9.3 & 0.01 \\
+SVM-RBF & none & 0.996 & 0.961 & 0.927 & 0.944$\pm$0.010 & 0.973 & 10.3 & 0.02 \\
+XGBoost & none & 0.996 & 0.970 & 0.911 & 0.939$\pm$0.012 & 0.982 & 0.8 & 0.00 \\
+XGBoost & class\_weight & 0.995 & 0.926 & 0.949 & 0.937$\pm$0.012 & 0.981 & 0.8 & 0.00 \\
+RandForest & none & 0.995 & 0.966 & 0.908 & 0.936$\pm$0.009 & 0.979 & 3.0 & 0.00 \\
+MLP & class\_weight & 0.994 & 0.938 & 0.913 & 0.925$\pm$0.023 & 0.972 & 16.1 & 0.00 \\
+MLP & none & 0.994 & 0.938 & 0.913 & 0.925$\pm$0.023 & 0.972 & 16.1 & 0.00 \\
+RandForest & class\_weight & 0.994 & 0.967 & 0.887 & 0.925$\pm$0.011 & 0.977 & 3.5 & 0.01 \\
+SVM-RBF & class\_weight & 0.994 & 0.913 & 0.936 & 0.924$\pm$0.018 & 0.953 & 12.6 & 0.03 \\
+KNN & class\_weight & 0.994 & 0.988 & 0.863 & 0.921$\pm$0.019 & 0.955 & 1.5 & 0.03 \\
+KNN & none & 0.994 & 0.988 & 0.863 & 0.921$\pm$0.019 & 0.955 & 1.5 & 0.03 \\
+DecTree & none & 0.992 & 0.934 & 0.845 & 0.887$\pm$0.007 & 0.868 & 0.1 & 0.00 \\
+1D-CNN & class\_weight & 0.990 & 0.809 & 0.967 & 0.880$\pm$0.037 & 0.979 & 33.9 & 0.01 \\
+1D-CNN & none & 0.990 & 0.809 & 0.967 & 0.880$\pm$0.037 & 0.979 & 34.4 & 0.01 \\
+LogReg & class\_weight & 0.988 & 0.768 & 0.982 & 0.861$\pm$0.038 & 0.985 & 0.1 & 0.00 \\
+DecTree & class\_weight & 0.978 & 0.647 & 0.955 & 0.769$\pm$0.055 & 0.847 & 0.2 & 0.00 \\
+QSVM-CZ & class\_weight & – & – & – & – & – & – & – \\
+\bottomrule
+\end{tabular}
+\caption{All models and strategies in the 30,000-row study. QSVM was not run at 30,000 rows (kernel matrix too large); SMOTE is not used.}
+\end{table*}
